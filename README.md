@@ -64,6 +64,7 @@ Para Google e Apple, o React Native obtém o `id_token` no SDK oficial e o envia
 - Notas
 - Captura rápida de tarefa ou nota
 - Sessões Pomodoro
+- Alarmes, lembretes e eventos de despertador
 - Recuperação de senha por token
 
 Os contratos completos estão em [docs/API.md](docs/API.md).

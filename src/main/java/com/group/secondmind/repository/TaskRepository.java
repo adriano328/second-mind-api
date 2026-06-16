@@ -23,6 +23,20 @@ public interface TaskRepository extends JpaRepository<TaskItem, Long> {
     List<TaskItem> findByOwnerIdAndDueDateBeforeAndStatusNotOrderByDueDateAsc(Long ownerId, LocalDate date, TaskStatus status);
 
     @EntityGraph(attributePaths = "project")
+    List<TaskItem> findByOwnerIdAndProjectIdOrderByDueDateAscDueTimeAsc(Long ownerId, Long projectId);
+
+    @EntityGraph(attributePaths = "project")
+    List<TaskItem> findByOwnerIdAndProjectIdAndDueDateOrderByPriorityDescDueTimeAsc(Long ownerId, Long projectId, LocalDate dueDate);
+
+    @EntityGraph(attributePaths = "project")
+    List<TaskItem> findByOwnerIdAndProjectIdAndDueDateBetweenOrderByDueDateAscDueTimeAsc(
+            Long ownerId, Long projectId, LocalDate start, LocalDate end);
+
+    @EntityGraph(attributePaths = "project")
+    List<TaskItem> findByOwnerIdAndProjectIdAndDueDateBeforeAndStatusNotOrderByDueDateAsc(
+            Long ownerId, Long projectId, LocalDate date, TaskStatus status);
+
+    @EntityGraph(attributePaths = "project")
     Optional<TaskItem> findWithProjectById(Long id);
 
     long countByOwnerIdAndStatusNot(Long ownerId, TaskStatus status);

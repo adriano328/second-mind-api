@@ -78,11 +78,16 @@ Retorna resumo numérico, cinco prioridades, quatro compromissos do dia e quatro
 | Método | Endpoint |
 |---|---|
 | GET | `/tasks?filter=today` |
+| GET | `/tasks?projectId=10&filter=today` |
 | POST | `/tasks` |
 | PUT | `/tasks/{id}` |
 | PATCH | `/tasks/{id}/status` |
 | POST | `/tasks/{id}/toggle` |
 | DELETE | `/tasks/{id}` |
+
+Filtros aceitos: `today`, `tomorrow`, `week`, `overdue` e `all`.
+
+Quando `projectId` for informado, a lista retorna apenas tarefas daquele projeto. O endpoint `/tasks` usa `filter=today` como padrao.
 
 Criação/edição:
 
@@ -110,6 +115,8 @@ Mudança de status:
 | Método | Endpoint |
 |---|---|
 | GET | `/projects?status=ACTIVE` |
+| GET | `/projects/{id}/tasks` |
+| GET | `/projects/{id}/tasks?filter=week` |
 | POST | `/projects` |
 | PUT | `/projects/{id}` |
 | PATCH | `/projects/{id}/status` |
@@ -125,6 +132,8 @@ Mudança de status:
 ```
 
 O progresso é calculado por `tarefas concluídas / tarefas totais`.
+
+`GET /projects/{id}/tasks` retorna as tarefas do projeto e usa `filter=all` como padrao. Tambem aceita `today`, `tomorrow`, `week` e `overdue`.
 
 ## Agenda
 
@@ -174,6 +183,97 @@ O progresso é calculado por `tarefas concluídas / tarefas totais`.
 ```
 
 Use `"type": "note"` para criar uma nota.
+
+## Alarmes
+
+O backend salva, sincroniza e audita alarmes. O React Native deve agendar a notificacao local no aparelho usando `nextFireAt`.
+
+| Metodo | Endpoint |
+|---|---|
+| GET | `/alarms` |
+| GET | `/alarms?enabled=true` |
+| GET | `/alarms/{id}` |
+| POST | `/alarms` |
+| PUT | `/alarms/{id}` |
+| PATCH | `/alarms/{id}/enable` |
+| PATCH | `/alarms/{id}/disable` |
+| POST | `/alarms/{id}/triggered` |
+| POST | `/alarms/{id}/snooze` |
+| POST | `/alarms/{id}/dismiss` |
+| GET | `/alarms/{id}/occurrences` |
+| DELETE | `/alarms/{id}` |
+| GET | `/tasks/{id}/alarms` |
+| POST | `/tasks/{id}/alarms` |
+| GET | `/projects/{id}/alarms` |
+| POST | `/projects/{id}/alarms` |
+| GET | `/appointments/{id}/alarms` |
+| POST | `/appointments/{id}/alarms` |
+
+Tipos: `ALARM`, `REMINDER`, `TASK_DUE`, `APPOINTMENT`.
+
+Criacao/edicao:
+
+```json
+{
+  "title": "Acordar",
+  "type": "ALARM",
+  "scheduledAt": "2026-06-17T07:00:00",
+  "timezone": "America/Cuiaba",
+  "sound": "default",
+  "vibrate": true,
+  "snoozeMinutes": 10,
+  "maxSnoozes": 3
+}
+```
+
+Para recorrencia, use `timeOfDay` no lugar de `scheduledAt`:
+
+```json
+{
+  "title": "Remedio",
+  "type": "REMINDER",
+  "timeOfDay": "08:30:00",
+  "timezone": "America/Cuiaba",
+  "repeatRule": "RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR",
+  "weekDays": ["MONDAY", "WEDNESDAY", "FRIDAY"],
+  "vibrate": true,
+  "snoozeMinutes": 5,
+  "maxSnoozes": 2
+}
+```
+
+Para vincular pelo endpoint generico:
+
+```json
+{
+  "title": "Avisar tarefa",
+  "type": "TASK_DUE",
+  "scheduledAt": "2026-06-17T09:00:00",
+  "timezone": "America/Cuiaba",
+  "linkedTaskId": 25,
+  "vibrate": true,
+  "snoozeMinutes": 10,
+  "maxSnoozes": 3
+}
+```
+
+Soneca:
+
+```json
+{
+  "minutes": 10,
+  "deviceId": "iphone-lucas"
+}
+```
+
+Disparo ou desligamento:
+
+```json
+{
+  "occurredAt": "2026-06-17T13:00:00Z",
+  "deviceId": "iphone-lucas"
+}
+```
 
 ## Foco Pomodoro
 

@@ -1,13 +1,18 @@
 package com.group.secondmind.controller;
 
+import com.group.secondmind.dto.AlarmForm;
+import com.group.secondmind.dto.AlarmResponse;
 import com.group.secondmind.dto.ProjectForm;
 import com.group.secondmind.dto.ProjectResponse;
 import com.group.secondmind.dto.ProjectStatusRequest;
+import com.group.secondmind.dto.TaskResponse;
 import com.group.secondmind.model.AppUser;
 import com.group.secondmind.model.Project;
 import com.group.secondmind.model.ProjectStatus;
+import com.group.secondmind.service.AlarmService;
 import com.group.secondmind.service.CurrentUserService;
 import com.group.secondmind.service.ProjectService;
+import com.group.secondmind.service.TaskService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -30,10 +35,15 @@ import java.util.List;
 public class ProjectController {
 
     private final ProjectService projectService;
+    private final TaskService taskService;
+    private final AlarmService alarmService;
     private final CurrentUserService currentUserService;
 
-    public ProjectController(ProjectService projectService, CurrentUserService currentUserService) {
+    public ProjectController(ProjectService projectService, TaskService taskService,
+                             AlarmService alarmService, CurrentUserService currentUserService) {
         this.projectService = projectService;
+        this.taskService = taskService;
+        this.alarmService = alarmService;
         this.currentUserService = currentUserService;
     }
 
@@ -49,6 +59,31 @@ public class ProjectController {
     @ResponseStatus(HttpStatus.CREATED)
     public ProjectResponse create(@Valid @RequestBody ProjectForm form, Authentication authentication) {
         return response(projectService.create(currentUserService.require(authentication), form));
+    }
+
+    @GetMapping("/{projectId}/tasks")
+    public List<TaskResponse> tasks(
+            @PathVariable Long projectId,
+            @RequestParam(defaultValue = "all") String filter,
+            Authentication authentication) {
+        AppUser owner = currentUserService.require(authentication);
+        return taskService.findForFilter(owner, filter, projectId).stream().map(TaskResponse::from).toList();
+    }
+
+    @GetMapping("/{projectId}/alarms")
+    public List<AlarmResponse> alarms(@PathVariable Long projectId, Authentication authentication) {
+        AppUser owner = currentUserService.require(authentication);
+        return alarmService.listForProject(owner, projectId).stream().map(AlarmResponse::from).toList();
+    }
+
+    @PostMapping("/{projectId}/alarms")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AlarmResponse createAlarm(
+            @PathVariable Long projectId,
+            @Valid @RequestBody AlarmForm form,
+            Authentication authentication) {
+        return AlarmResponse.from(alarmService.createForProject(
+                currentUserService.require(authentication), projectId, form));
     }
 
     @PutMapping("/{projectId}")

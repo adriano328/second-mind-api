@@ -60,6 +60,16 @@ public class TaskService {
 
     @Transactional(readOnly = true)
     public List<TaskItem> findForFilter(AppUser owner, String filter) {
+        return findForFilter(owner, filter, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TaskItem> findForFilter(AppUser owner, String filter, Long projectId) {
+        if (projectId != null) {
+            findOwnedProject(owner, projectId);
+            return findForProjectFilter(owner, filter, projectId);
+        }
+
         LocalDate today = LocalDate.now();
         return switch (filter.toLowerCase()) {
             case "tomorrow" -> taskRepository.findByOwnerIdAndDueDateOrderByPriorityDescDueTimeAsc(owner.getId(), today.plusDays(1));
@@ -67,6 +77,23 @@ public class TaskService {
             case "overdue" -> taskRepository.findByOwnerIdAndDueDateBeforeAndStatusNotOrderByDueDateAsc(owner.getId(), today, TaskStatus.DONE);
             case "all" -> taskRepository.findByOwnerIdOrderByDueDateAscDueTimeAsc(owner.getId());
             default -> taskRepository.findByOwnerIdAndDueDateOrderByPriorityDescDueTimeAsc(owner.getId(), today);
+        };
+    }
+
+    private List<TaskItem> findForProjectFilter(AppUser owner, String filter, Long projectId) {
+        LocalDate today = LocalDate.now();
+        return switch (filter.toLowerCase()) {
+            case "today" -> taskRepository.findByOwnerIdAndProjectIdAndDueDateOrderByPriorityDescDueTimeAsc(
+                    owner.getId(), projectId, today);
+            case "tomorrow" -> taskRepository.findByOwnerIdAndProjectIdAndDueDateOrderByPriorityDescDueTimeAsc(
+                    owner.getId(), projectId, today.plusDays(1));
+            case "week" -> taskRepository.findByOwnerIdAndProjectIdAndDueDateBetweenOrderByDueDateAscDueTimeAsc(
+                    owner.getId(), projectId, today, today.plusDays(7));
+            case "overdue" -> taskRepository.findByOwnerIdAndProjectIdAndDueDateBeforeAndStatusNotOrderByDueDateAsc(
+                    owner.getId(), projectId, today, TaskStatus.DONE);
+            case "all" -> taskRepository.findByOwnerIdAndProjectIdOrderByDueDateAscDueTimeAsc(owner.getId(), projectId);
+            default -> taskRepository.findByOwnerIdAndProjectIdAndDueDateOrderByPriorityDescDueTimeAsc(
+                    owner.getId(), projectId, today);
         };
     }
 

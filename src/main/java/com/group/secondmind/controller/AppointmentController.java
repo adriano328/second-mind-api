@@ -1,8 +1,11 @@
 package com.group.secondmind.controller;
 
+import com.group.secondmind.dto.AlarmForm;
+import com.group.secondmind.dto.AlarmResponse;
 import com.group.secondmind.dto.AppointmentForm;
 import com.group.secondmind.dto.AppointmentResponse;
 import com.group.secondmind.model.AppUser;
+import com.group.secondmind.service.AlarmService;
 import com.group.secondmind.service.AppointmentService;
 import com.group.secondmind.service.CurrentUserService;
 import jakarta.validation.Valid;
@@ -28,10 +31,14 @@ import java.util.List;
 public class AppointmentController {
 
     private final AppointmentService appointmentService;
+    private final AlarmService alarmService;
     private final CurrentUserService currentUserService;
 
-    public AppointmentController(AppointmentService appointmentService, CurrentUserService currentUserService) {
+    public AppointmentController(AppointmentService appointmentService,
+                                 AlarmService alarmService,
+                                 CurrentUserService currentUserService) {
         this.appointmentService = appointmentService;
+        this.alarmService = alarmService;
         this.currentUserService = currentUserService;
     }
 
@@ -54,6 +61,22 @@ public class AppointmentController {
             Authentication authentication) {
         return AppointmentResponse.from(
                 appointmentService.create(currentUserService.require(authentication), form));
+    }
+
+    @GetMapping("/{appointmentId}/alarms")
+    public List<AlarmResponse> alarms(@PathVariable Long appointmentId, Authentication authentication) {
+        AppUser owner = currentUserService.require(authentication);
+        return alarmService.listForAppointment(owner, appointmentId).stream().map(AlarmResponse::from).toList();
+    }
+
+    @PostMapping("/{appointmentId}/alarms")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AlarmResponse createAlarm(
+            @PathVariable Long appointmentId,
+            @Valid @RequestBody AlarmForm form,
+            Authentication authentication) {
+        return AlarmResponse.from(alarmService.createForAppointment(
+                currentUserService.require(authentication), appointmentId, form));
     }
 
     @PutMapping("/{appointmentId}")
